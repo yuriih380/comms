@@ -7,6 +7,21 @@ and this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-23
+
+### Added
+
+- The README credits the four skills that inspired the three communication
+  preferences.
+- Regression tests check the size of the managed section with LF and CRLF line
+  endings and verify that upgrades preserve surrounding instructions.
+
+### Changed
+
+- `comms-agents add` now writes all three preferences in under 2 KiB, including
+  the markers and line breaks. Run `npx @yuriih380/comms add` again to shrink
+  an existing section in place. The standalone skill's instructions are unchanged.
+
 ## [0.4.0] - 2026-11-11
 
 ### Added
@@ -139,7 +154,8 @@ and this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 - Documentation for installation, usage, development, and future releases of
   `yuriih380/comms` on GitHub.
 
-[unreleased]: https://github.com/yuriih380/comms/compare/v0.4.0...HEAD
+[unreleased]: https://github.com/yuriih380/comms/compare/v0.5.0...HEAD
+[0.5.0]: https://github.com/yuriih380/comms/releases/tag/v0.5.0
 [0.4.0]: https://github.com/yuriih380/comms/releases/tag/v0.4.0
 [0.3.3]: https://github.com/yuriih380/comms/releases/tag/v0.3.3
 [0.3.2]: https://github.com/yuriih380/comms/releases/tag/v0.3.2

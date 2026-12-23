@@ -21,6 +21,7 @@ import { fileURLToPath } from "node:url";
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const temporaryRoot = tmpdir();
 const cli = join(root, "scripts/comms-agents.mjs");
+const BLOCK_BYTE_LIMIT = 2 * 1024;
 
 function fixture(t) {
   mkdirSync(temporaryRoot, { recursive: true });
@@ -47,14 +48,15 @@ function fixture(t) {
   return { target, run, write, directory };
 }
 
-test("creates instructions from the skill without installing a skill", (t) => {
+test("writes all three preferences without installing a skill", (t) => {
   const { target, run, directory } = fixture(t);
   const result = run("add", "--file", target);
   assert.equal(result.status, 0, result.stderr);
   const output = readFileSync(target, "utf8");
-  const skill = readFileSync(join(root, "skills/comms/SKILL.md"), "utf8");
-  const body = skill.slice(skill.indexOf("\n---", 4) + 4).trim();
-  assert.ok(output.includes(body));
+  assert.match(output, /^## Always preserve$/m);
+  assert.match(output, /^## Brief replies$/m);
+  assert.match(output, /^## Natural voice$/m);
+  assert.match(output, /^## Clear technical writing$/m);
   assert.ok(!output.includes("MIT License"));
   assert.ok(!output.includes("Copyright (c)"));
   assert.ok(!output.includes("Permission is hereby granted"));
@@ -78,6 +80,9 @@ for (const original of [
     write(original);
     assert.equal(run("add", "--file", target).status, 0);
     const installed = readFileSync(target);
+    // Count the entire addition, including markers and the target's line endings.
+    const addedBytes = installed.length - Buffer.byteLength(original);
+    assert.ok(addedBytes < BLOCK_BYTE_LIMIT, `comms added ${addedBytes} bytes`);
     const offset = original.startsWith("\uFEFF") ? 1 : 0;
     assert.ok(installed.toString().endsWith(original.slice(offset)));
     assert.ok(installed.toString().indexOf("<!-- comms:start -->") === offset);
@@ -101,15 +106,24 @@ for (const original of [
   });
 }
 
-test("updates and removes a section between user instructions", (t) => {
+test("shrinks a full skill section in place and removes it cleanly", (t) => {
   const { target, run, write } = fixture(t);
   run("add", "--file", target);
   const block = readFileSync(target, "utf8");
-  write(
-    "# Before\n\n" +
-      block.replace("# Communication", "# Old rules") +
-      "# After\n",
-  );
+  const skill = readFileSync(join(root, "skills/comms/SKILL.md"), "utf8");
+  const body = skill.slice(skill.indexOf("\n---", 4) + 4).trim();
+  const oldBlock = [
+    "<!-- comms:start -->",
+    "<!-- comms version: 0.4.0; source: https://github.com/yuriih380/comms -->",
+    "",
+    body,
+    "",
+    "<!-- comms:end -->",
+    "",
+    "",
+  ].join("\n");
+  assert.ok(Buffer.byteLength(block) < Buffer.byteLength(oldBlock));
+  write("# Before\n\n" + oldBlock + "# After\n");
   assert.equal(run("add", "--file", target).status, 0);
   assert.equal(
     readFileSync(target, "utf8"),

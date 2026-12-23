@@ -26,7 +26,7 @@ Other common commands:
 | Install for every project               | `npx skills add yuriih380/comms -g`                |
 | Install for Codex without prompts       | `npx skills add yuriih380/comms -a codex -y`       |
 | Install for Claude Code without prompts | `npx skills add yuriih380/comms -a claude-code -y` |
-| Install a specific release              | `npx skills add yuriih380/comms#v0.4.0`            |
+| Install a specific release              | `npx skills add yuriih380/comms#v0.5.0`            |
 | Preview available skills                | `npx skills add yuriih380/comms --list`            |
 | Remove a project installation           | `npx skills remove comms`                          |
 
@@ -66,13 +66,14 @@ command inside a package. Use `--file` to target a particular package instead.
 When the chosen file is outside the current directory, the command names it on
 stderr before it writes.
 
-The command reads the rules from the bundled `SKILL.md`, omits its
-frontmatter, and writes no license text into your instructions file. It does not
-install a skill. Running `add` again replaces the existing marked section without
-duplicating it, including removing the MIT notice inserted by earlier versions.
-Surrounding instructions are preserved. Sections added by older versions stay in
-their existing position.
-The section follows the target file's line endings and preserves its UTF-8 BOM.
+The command adds a compact version of the three preferences. The section takes
+less than 2 KiB, including markers and line breaks. It leaves out the skill's
+activation instructions and example requests, and shortens the natural voice
+guidance the most. The command does not install a skill.
+
+Run `add` again to replace an older section in place, including any MIT notice
+from earlier versions. The command preserves surrounding instructions, line
+endings and the UTF-8 BOM.
 
 To preview the resulting file without writing:
 
@@ -182,7 +183,7 @@ requests. It does not ask the agent to read files, write files, or run commands.
 The optional `npx @yuriih380/comms` command downloads the package from npm and
 runs one script that has no dependencies. The script:
 
-- reads the bundled skill and the instructions file it selects;
+- reads the package version and the selected instructions file;
 - writes only the marked `comms` section of that file, and creates the file if
   it is missing;
 - makes no network requests;
@@ -250,8 +251,13 @@ skill.
 
 The optional `comms-agents` executable lives in `scripts/` and is exposed through
 the public `@yuriih380/comms` npm package's `bin` entry. It has no runtime
-dependencies. It is never invoked by regular skill installation. Instructions
-command tests cover project-root detection, Git worktrees, nested packages,
+dependencies. It is never invoked by regular skill installation. When changing
+the preferences, review both `skills/comms/SKILL.md` and the compact
+`INSTRUCTIONS` in [the CLI](scripts/comms-agents.mjs).
+
+Tests measure the bytes added with LF and CRLF line endings and check that
+`add` replaces the old full skill text in place. They also cover project-root
+detection, Git worktrees, nested packages,
 the `CLAUDE.md` fallback and `AGENTS.md` priority,
 explicit targets, prepending, repeat runs, updates, removal, previews, existing
 text, line endings, and invalid input in isolated temporary projects. They cover
@@ -309,6 +315,18 @@ complete a successful publication within two days. The package must already
 exist; the first release candidate can be published manually with
 `npm publish --access public --tag next` before configuring trusted publishing.
 See [npm trusted publishing](https://docs.npmjs.com/trusted-publishers/).
+
+## Inspiration and credits
+
+Four skills inspired the three communication preferences in `comms`.
+
+- **Brief replies** draw on [Caveman](https://github.com/JuliusBrussee/caveman)
+  to cut filler while keeping technical details intact.
+- **Natural voice** draws on [Humanizer](https://github.com/blader/humanizer)
+  to remove stock phrases, unsupported praise, and forced contrasts.
+- **Clear technical writing** combines the guidance on precise instructions from
+  [ASD-STE100 Skill](https://github.com/danyuchn/asd-ste100-skill) with the
+  emphasis on plain language from [SimpleEnglish](https://github.com/AminBlg/SimpleEnglish).
 
 ## License
 

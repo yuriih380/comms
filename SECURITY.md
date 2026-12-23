@@ -13,7 +13,7 @@ network requests, and does not ask the agent to read files, write files, or run
 commands.
 
 The npm package contains one command, `comms-agents`, with no dependencies. It
-reads the bundled skill and one instructions file, and writes only the marked
+reads the package version and one instructions file, and writes only the marked
 `comms` section of that file. It makes no network requests.
 
 Reports are welcome for anything that breaks those properties, for example:
