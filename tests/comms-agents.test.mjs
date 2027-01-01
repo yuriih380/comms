@@ -67,6 +67,58 @@ test("writes all three preferences without installing a skill", (t) => {
   assert.deepEqual(readdirSync(dirname(target)), ["AGENTS.md"]);
 });
 
+test("add ref previews and writes just two sentences in the managed section", (t) => {
+  const { directory, run } = fixture(t);
+  const target = join(directory, "CLAUDE.md");
+  const original = "# Project rules\n";
+  writeFileSync(target, original);
+  const preview = run("add", "ref", "--dry-run");
+  assert.equal(preview.status, 0, preview.stderr);
+  assert.ok(preview.stderr.includes(`dry run for ${target}`));
+  assert.equal(readFileSync(target, "utf8"), original);
+  const lines = preview.stdout.split("\n");
+  assert.match(lines[1], /^<!-- comms version: .+ -->$/);
+  assert.deepEqual(lines, [
+    "<!-- comms:start -->",
+    lines[1],
+    "",
+    "Keep replies brief, write naturally, and explain technical details in plain language while preserving meaning, precision, and uncertainty.",
+    "Read and follow the `comms` skill for replies, new prose, and requested edits.",
+    "",
+    "<!-- comms:end -->",
+    "",
+    "# Project rules",
+    "",
+  ]);
+  assert.equal(run("add", "ref").status, 0);
+  assert.equal(readFileSync(target, "utf8"), preview.stdout);
+  assert.match(run("add", "ref").stdout, /No changes/);
+  assert.deepEqual(readdirSync(directory), ["CLAUDE.md"]);
+});
+
+test("add and add ref replace each other in place and share remove", (t) => {
+  const { target, run, write } = fixture(t);
+  const before = "\uFEFF# Before\r\n\r\n";
+  const after = "# After\r\nKeep this.";
+  const compact = run("add", "--file", target, "--dry-run");
+  assert.equal(compact.status, 0, compact.stderr);
+  const original = before + compact.stdout.replaceAll("\n", "\r\n") + after;
+  write(original);
+  assert.equal(run("add", "ref", "--file", target).status, 0);
+  const updated = readFileSync(target, "utf8");
+  assert.ok(updated.startsWith(before + "<!-- comms:start -->"));
+  assert.ok(updated.endsWith("<!-- comms:end -->\r\n\r\n" + after));
+  assert.ok(updated.includes("Read and follow the `comms` skill"));
+  assert.ok(!updated.includes("# Communication"));
+  assert.ok(!/(?<!\r)\n/.test(updated));
+  assert.equal(run("add", "--file", target).status, 0);
+  assert.equal(readFileSync(target, "utf8"), original);
+  assert.equal(run("add", "ref", "--file", target).status, 0);
+  assert.equal(readFileSync(target, "utf8"), updated);
+  assert.equal(run("remove", "--file", target).status, 0);
+  assert.equal(readFileSync(target, "utf8"), before + after);
+});
+
 for (const original of [
   "# Project\n\nKeep these rules.\n",
   "\uFEFF# Project\r\n\r\nKeep café and українська exactly.",
@@ -171,8 +223,8 @@ test("rejects ambiguous sections and invalid UTF-8 without changing bytes", (t) 
     Buffer.from([0xff, 0xfe, 0x41, 0x00]),
   ]) {
     write(original);
-    for (const action of ["add", "remove"]) {
-      const result = run(action, "--file", target);
+    for (const args of [["add"], ["add", "ref"], ["remove"]]) {
+      const result = run(...args, "--file", target);
       assert.equal(result.status, 1, result.stdout);
       assert.deepEqual(readFileSync(target), original);
     }
@@ -187,11 +239,16 @@ test("requires an explicit action and rejects empty paths and unknown flags", (t
     ["add", "--file", "   "],
     ["add", "--file", target, "--global"],
     ["add", "extra", "--file", target],
+    ["add", "ref", "extra", "--file", target],
+    ["remove", "ref", "--file", target],
+    ["ref", "--file", target],
     ["update", "--file", target],
   ]) {
     assert.equal(run(...args).status, 1);
   }
-  assert.equal(run("--help").status, 0);
+  const help = run("--help");
+  assert.equal(help.status, 0);
+  assert.match(help.stdout, /add ref/);
   assert.ok(!existsSync(target));
 });
 

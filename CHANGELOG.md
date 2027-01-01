@@ -7,6 +7,15 @@ and this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 
 ## [Unreleased]
 
+## [0.6.0] - 2027-01-01
+
+### Added
+
+- `comms-agents add ref` writes two sentences in the existing marked section.
+  They summarize the preferences and tell the agent to read and follow the
+  installed `comms` skill. Use `add` to restore the compact rules or `remove`
+  to clear either version.
+
 ## [0.5.0] - 2026-12-23
 
 ### Added
@@ -154,7 +163,8 @@ and this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 - Documentation for installation, usage, development, and future releases of
   `yuriih380/comms` on GitHub.
 
-[unreleased]: https://github.com/yuriih380/comms/compare/v0.5.0...HEAD
+[unreleased]: https://github.com/yuriih380/comms/compare/v0.6.0...HEAD
+[0.6.0]: https://github.com/yuriih380/comms/releases/tag/v0.6.0
 [0.5.0]: https://github.com/yuriih380/comms/releases/tag/v0.5.0
 [0.4.0]: https://github.com/yuriih380/comms/releases/tag/v0.4.0
 [0.3.3]: https://github.com/yuriih380/comms/releases/tag/v0.3.3

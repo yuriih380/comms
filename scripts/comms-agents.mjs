@@ -19,9 +19,10 @@ import { parseArgs } from "node:util";
 
 const START = "<!-- comms:start -->";
 const END = "<!-- comms:end -->";
-const HELP = `Usage: comms-agents <add|remove> [--file <path>] [--dry-run]
+const HELP = `Usage: comms-agents <add|add ref|remove> [--file <path>] [--dry-run]
 
 add       Prepend communication rules, or update the existing comms section.
+add ref   Use two sentences that summarize the rules and point to the installed comms skill.
 remove    Remove only the managed comms section.
 --file    Override the default project-root instructions file with an explicit path.
 --dry-run Print the resulting file without writing it. The target path goes to stderr.
@@ -36,6 +37,9 @@ Use AGENTS.md if present, otherwise CLAUDE.md if present, otherwise create AGENT
 
 // Keep these standing instructions in sync with skills/comms/SKILL.md.
 // The full skill also covers activation and gives examples of user requests.
+const REFERENCE = `Keep replies brief, write naturally, and explain technical details in plain language while preserving meaning, precision, and uncertainty.
+Read and follow the \`comms\` skill for replies, new prose, and requested edits.`;
+
 const INSTRUCTIONS = `# Communication
 
 Use for replies, new prose and requested edits only. Project conventions prevail for code comments, commit messages and pull requests.
@@ -89,12 +93,11 @@ function main() {
     process.stdout.write(HELP);
     return;
   }
-  const [action] = positionals;
-  if (
-    positionals.length !== 1 ||
-    !["add", "remove"].includes(action) ||
-    (values.file !== undefined && !values.file.trim())
-  ) {
+  const [action, variant] = positionals;
+  const validCommand =
+    (positionals.length === 1 && ["add", "remove"].includes(action)) ||
+    (positionals.length === 2 && action === "add" && variant === "ref");
+  if (!validCommand || (values.file !== undefined && !values.file.trim())) {
     throw new Error(HELP);
   }
 
@@ -125,7 +128,10 @@ function main() {
   const newline = original.includes("\r\n") ? "\r\n" : "\n";
   let updated = original;
   if (action === "add") {
-    const block = createBlock(newline);
+    const block = createBlock(
+      newline,
+      variant === "ref" ? REFERENCE : INSTRUCTIONS,
+    );
     if (section) {
       updated =
         original.slice(0, section.start) + block + original.slice(section.end);
@@ -241,7 +247,7 @@ function findSection(text) {
   return { start, end: after + spacing.length };
 }
 
-function createBlock(newline) {
+function createBlock(newline, instructions) {
   const { version } = JSON.parse(
     readFileSync(new URL("../package.json", import.meta.url), "utf8"),
   );
@@ -249,7 +255,7 @@ function createBlock(newline) {
     START,
     `<!-- comms version: ${version}; source: https://github.com/yuriih380/comms -->`,
     "",
-    INSTRUCTIONS,
+    instructions,
     "",
     END,
     "",

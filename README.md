@@ -26,7 +26,7 @@ Other common commands:
 | Install for every project               | `npx skills add yuriih380/comms -g`                |
 | Install for Codex without prompts       | `npx skills add yuriih380/comms -a codex -y`       |
 | Install for Claude Code without prompts | `npx skills add yuriih380/comms -a claude-code -y` |
-| Install a specific release              | `npx skills add yuriih380/comms#v0.5.0`            |
+| Install a specific release              | `npx skills add yuriih380/comms#v0.6.0`            |
 | Preview available skills                | `npx skills add yuriih380/comms --list`            |
 | Remove a project installation           | `npx skills remove comms`                          |
 
@@ -37,17 +37,27 @@ Add `-g` to the removal command for a user installation. To install by hand,
 copy [`skills/comms/`](skills/comms/) into your agent's skills folder, such as
 `.agents/skills/comms/` or `.claude/skills/comms/`.
 
-### Optional: add to AGENTS.md or CLAUDE.md instead
+### Optional: add to AGENTS.md or CLAUDE.md
 
-Regular skill installation is the default. If you want the communication
-preferences loaded as persistent instructions, use the separate `comms-agents`
-command instead of installing the skill. It requires Node.js 22.20 or later:
+To make the preferences persistent, use `comms-agents` with Node.js 22.20 or
+later. Choose `add` for compact rules that work without installing the skill.
 
 ```bash
 npx @yuriih380/comms add
 ```
 
-Run this from your project or one of its subfolders. The command prepends a
+If your agent already has the `comms` skill, use `add ref` to write just two
+sentences. The first summarizes the preferences. The second tells the agent
+to read and follow the skill by name.
+
+```bash
+npx @yuriih380/comms add ref
+```
+
+Both commands use the same markers. Switch between them to replace the
+section in place. Neither command installs the skill.
+
+Run either command from your project or one of its subfolders. It prepends a
 marked `comms` section to the project's root `AGENTS.md`. If `AGENTS.md` is
 absent and `CLAUDE.md` exists, it uses `CLAUDE.md`. If neither exists, it creates
 `AGENTS.md`. When both exist, `AGENTS.md` takes priority. Preview and removal use
@@ -66,19 +76,20 @@ command inside a package. Use `--file` to target a particular package instead.
 When the chosen file is outside the current directory, the command names it on
 stderr before it writes.
 
-The command adds a compact version of the three preferences. The section takes
+The compact version written by `add` takes
 less than 2 KiB, including markers and line breaks. It leaves out the skill's
 activation instructions and example requests, and shortens the natural voice
-guidance the most. The command does not install a skill.
+guidance the most.
 
-Run `add` again to replace an older section in place, including any MIT notice
-from earlier versions. The command preserves surrounding instructions, line
+Run `add` or `add ref` again to update an older section, including any MIT
+notice from earlier versions. Both preserve surrounding instructions, line
 endings and the UTF-8 BOM.
 
 To preview the resulting file without writing:
 
 ```bash
 npx @yuriih380/comms add --dry-run
+npx @yuriih380/comms add ref --dry-run
 ```
 
 The preview prints the resulting file on stdout and the path of the target file
@@ -116,8 +127,8 @@ node scripts/comms-agents.mjs add --file /path/to/project/AGENTS.md
 ```
 
 The tool expects UTF-8 files and refuses incomplete or duplicate `comms`
-markers. Edit preferences outside the marked section to keep them across
-updates; edits inside it are replaced when you run `add` again.
+markers. Keep your own preferences outside the marked section. Running
+`add` or `add ref` replaces edits inside it.
 
 ## Usage
 
@@ -252,8 +263,8 @@ skill.
 The optional `comms-agents` executable lives in `scripts/` and is exposed through
 the public `@yuriih380/comms` npm package's `bin` entry. It has no runtime
 dependencies. It is never invoked by regular skill installation. When changing
-the preferences, review both `skills/comms/SKILL.md` and the compact
-`INSTRUCTIONS` in [the CLI](scripts/comms-agents.mjs).
+the preferences, review `skills/comms/SKILL.md`, `INSTRUCTIONS`, and
+`REFERENCE` in [the CLI](scripts/comms-agents.mjs).
 
 Tests measure the bytes added with LF and CRLF line endings and check that
 `add` replaces the old full skill text in place. They also cover project-root
